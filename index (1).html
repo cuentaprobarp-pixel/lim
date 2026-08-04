@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Metallurgy LIMS - Sistema de Gestión de Laboratorio Metalúrgico</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f4f8',
+                            100: '#d9e2ec',
+                            500: '#102a43',
+                            600: '#0b69a3',
+                            700: '#035388',
+                            800: '#013366',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @media print {
+            body {
+                background: white !important;
+                color: black !important;
+            }
+            aside, header, nav, button, .no-print {
+                display: none !important;
+            }
+            main {
+                padding: 0 !important;
+            }
+            #printable-certificate {
+                border: none !important;
+                box-shadow: none !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased">
+
+    <!-- Layout Wrapper -->
+    <div class="min-h-screen flex flex-col md:flex-row">
+
+        <!-- Sidebar Navigation -->
+        <aside class="w-full md:w-64 bg-slate-900 text-white flex-shrink-0">
+            <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <i class="fa-solid fa-vial-virus text-amber-500 text-2xl"></i>
+                    <div>
+                        <h1 class="font-bold text-lg leading-tight">MetLIMS</h1>
+                        <p class="text-xs text-slate-400">Metalurgia & Ensayos</p>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="p-4 space-y-1 text-sm">
+                <button onclick="switchTab('dashboard')" id="btn-dashboard" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg bg-slate-800 text-amber-400 font-medium">
+                    <i class="fa-solid fa-chart-line w-5"></i>
+                    <span>Dashboard Panel</span>
+                </button>
+                <button onclick="switchTab('reception')" id="btn-reception" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    <i class="fa-solid fa-box-archive w-5"></i>
+                    <span>Recepción Muestras</span>
+                </button>
+                <button onclick="switchTab('assays')" id="btn-assays" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    <i class="fa-solid fa-flask w-5"></i>
+                    <span>Ensayos Metalúrgicos</span>
+                </button>
+                <button onclick="switchTab('qaqc')" id="btn-qaqc" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    <i class="fa-solid fa-shield-halved w-5"></i>
+                    <span>Control QA/QC</span>
+                </button>
+                <button onclick="switchTab('reports')" id="btn-reports" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    <i class="fa-solid fa-file-contract w-5"></i>
+                    <span>Certificados de Análisis</span>
+                </button>
+            </nav>
+
+            <div class="p-4 border-t border-slate-800 text-xs text-slate-500 mt-auto">
+                <p>Sistema LIMS v1.0 (Single-File)</p>
+                <p>Norma ISO/IEC 17025 Ready</p>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 p-6 md:p-8 overflow-y-auto">
+
+            <!-- Top Header -->
+            <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-6 mb-6 border-b border-slate-200 gap-4">
+                <div>
+                    <h2 id="page-title" class="text-2xl font-bold text-slate-900">Dashboard General</h2>
+                    <p id="page-subtitle" class="text-sm text-slate-500">Resumen operativo y estado de muestras en tiempo real.</p>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <span class="inline-flex items-center gap-x-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        Base de Datos Local Activa
+                    </span>
+                    <button onclick="resetDemoData()" class="text-xs text-slate-500 hover:text-slate-800 underline">Restablecer Datos Demo</button>
+                </div>
+            </header>
+
+            <!-- TAB 1: DASHBOARD -->
+            <section id="tab-dashboard" class="tab-content space-y-6">
+                <!-- Metrics Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <div class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Muestras Ingresadas</div>
+                        <div class="text-3xl font-extrabold text-slate-900 mt-2" id="metric-total">0</div>
+                        <div class="text-xs text-emerald-600 mt-1"><i class="fa-solid fa-arrow-up"></i> Registro activo</div>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <div class="text-xs text-slate-500 font-semibold uppercase tracking-wider">En Preparación / Ensayo</div>
+                        <div class="text-3xl font-extrabold text-amber-600 mt-2" id="metric-pending">0</div>
+                        <div class="text-xs text-slate-500 mt-1">Chancado / Pulverizado</div>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <div class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Completadas</div>
+                        <div class="text-3xl font-extrabold text-blue-600 mt-2" id="metric-completed">0</div>
+                        <div class="text-xs text-slate-500 mt-1">Con ley analítica reportada</div>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <div class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Conformidad QA/QC</div>
+                        <div class="text-3xl font-extrabold text-emerald-600 mt-2">98.5%</div>
+                        <div class="text-xs text-emerald-600 mt-1">Dentro de ±2σ CRM</div>
+                    </div>
+                </div>
+
+                <!-- Recent Samples Table -->
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                        <h3 class="font-bold text-slate-800">Últimas Muestras Registradas</h3>
+                        <button onclick="switchTab('reception')" class="text-xs font-semibold text-amber-600 hover:text-amber-700">+ Registrar Nueva Muestra</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm text-slate-600">
+                            <thead class="bg-slate-50 text-slate-700 uppercase text-xs font-semibold">
+                                <tr>
+                                    <th class="px-6 py-3">Código LIMS</th>
+                                    <th class="px-6 py-3">Muestra / Proyecto</th>
+                                    <th class="px-6 py-3">Tipo Muestra</th>
+                                    <th class="px-6 py-3">Análisis Solicitado</th>
+                                    <th class="px-6 py-3">Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dashboard-table-body" class="divide-y divide-slate-100">
+                                <!-- Dynamic Insertion -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: RECEPCION DE MUESTRAS -->
+            <section id="tab-reception" class="tab-content hidden space-y-6">
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm max-w-3xl">
+                    <h3 class="text-lg font-bold text-slate-800 mb-4 border-b pb-2">Ingreso y Recepción de Muestras Metalúrgicas</h3>
+                    <form id="form-sample-registration" onsubmit="handleSampleSubmit(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">ID Muestra / Malla Cliente</label>
+                                <input type="text" id="sample-client-id" required placeholder="Ej. DDH-104-12.5M" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Proyecto / Yacimiento</label>
+                                <input type="text" id="sample-project" required placeholder="Ej. Proyecto Manto Verde" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Tipo de Muestra</label>
+                                <select id="sample-type" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500">
+                                    <option value="Testigo (DDH)">Testigo Perforación (DDH)</option>
+                                    <option value="Aire Reverso (RC)">Aire Reverso (RC)</option>
+                                    <option value="Concentrado Flotación">Concentrado Flotación</option>
+                                    <option value="Cola / Relave">Cola / Relave</option>
+                                    <option value="Solución PLS">Solución PLS</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Peso Húmedo (kg)</label>
+                                <input type="number" step="0.01" id="sample-weight" required placeholder="2.50" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Análisis Requerido</label>
+                                <select id="sample-assay-type" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500">
+                                    <option value="Ley Cabeza (Cu, Au, Ag, Fe)">Ley Cabeza (Cu, Au, Ag, Fe)</option>
+                                    <option value="Prueba Flotación Standard">Prueba Flotación Standard</option>
+                                    <option value="Indice Conminución (BWi)">Indice Conminución (BWi)</option>
+                                    <option value="Cinética Lixiviación">Cinética Lixiviación</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Observaciones de Preparación</label>
+                            <textarea id="sample-notes" rows="2" placeholder="Chancado a 100% -10 malla, secado a 105°C, pulverizado a 85% -200 malla..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500"></textarea>
+                        </div>
+
+                        <div class="flex justify-end pt-2">
+                            <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-6 rounded-lg text-sm transition">
+                                <i class="fa-solid fa-plus mr-1"></i> Registrar e Ingresar a Laboratorio
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- TAB 3: ENSAYOS METALURGICOS -->
+            <section id="tab-assays" class="tab-content hidden space-y-6">
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+                    <h3 class="text-lg font-bold text-slate-800 mb-1">Ingreso de Resultados Químicos y Ensayos</h3>
+                    <p class="text-sm text-slate-500 mb-6">Lectura de leyes analíticas por Vía Húmeda, Absorción Atómica (AAS) o Fuego (Fire Assay).</p>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm text-slate-600">
+                            <thead class="bg-slate-50 text-slate-700 uppercase text-xs font-semibold">
+                                <tr>
+                                    <th class="px-4 py-3">Código LIMS</th>
+                                    <th class="px-4 py-3">Cliente ID</th>
+                                    <th class="px-4 py-3">CuT (%)</th>
+                                    <th class="px-4 py-3">CuS (%)</th>
+                                    <th class="px-4 py-3">Au (g/t)</th>
+                                    <th class="px-4 py-3">Ag (g/t)</th>
+                                    <th class="px-4 py-3">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="assays-table-body" class="divide-y divide-slate-100">
+                                <!-- Dynamic Rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: QA/QC CONTROL -->
+            <section id="tab-qaqc" class="tab-content hidden space-y-6">
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+                    <h3 class="text-lg font-bold text-slate-800 mb-2">Control de Calidad (QA/QC) & Estándares</h3>
+                    <p class="text-sm text-slate-500 mb-6">Monitoreo de trazabilidad, duplicados y Estándares Certificados de Referencia (CRM).</p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="border border-slate-200 rounded-lg p-4 bg-slate-50">
+                            <h4 class="font-bold text-slate-700 mb-2 text-sm"><i class="fa-solid fa-chart-line text-amber-600 mr-1"></i> Verificación CRM (Estándar Cu-104)</h4>
+                            <div class="text-xs space-y-1 text-slate-600 mb-4">
+                                <p>Valor Certificado: <strong>1.25% Cu</strong> | Tolerancia (±2σ): <strong>1.21% - 1.29%</strong></p>
+                                <p>Última Lectura: <span class="text-emerald-700 font-bold">1.24% Cu (Aprobado)</span></p>
+                            </div>
+                            <div class="w-full bg-slate-200 rounded-full h-2.5">
+                                <div class="bg-emerald-500 h-2.5 rounded-full" style="width: 85%"></div>
+                            </div>
+                        </div>
+
+                        <div class="border border-slate-200 rounded-lg p-4 bg-slate-50">
+                            <h4 class="font-bold text-slate-700 mb-2 text-sm"><i class="fa-solid fa-copy text-amber-600 mr-1"></i> Error Relativo Duplicados (RPD)</h4>
+                            <div class="text-xs space-y-1 text-slate-600 mb-4">
+                                <p>Límite Máximo Aceptable: <strong>&lt; 10% RPD</strong></p>
+                                <p>Promedio Lote Actual: <span class="text-emerald-700 font-bold">2.4% RPD (Excelente)</span></p>
+                            </div>
+                            <div class="w-full bg-slate-200 rounded-full h-2.5">
+                                <div class="bg-blue-600 h-2.5 rounded-full" style="width: 24%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 5: CERTIFICADOS Y REPORTES -->
+            <section id="tab-reports" class="tab-content hidden space-y-6">
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 max-w-4xl mx-auto" id="printable-certificate">
+                    <div class="flex justify-between items-center border-b pb-4 mb-6">
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-900 uppercase tracking-wide">Certificado de Análisis Metalúrgico</h2>
+                            <p class="text-xs text-slate-500">Laboratorio Químico y Ensayos Químicos-Metalúrgicos</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs text-slate-400 block">N° Certificado</span>
+                            <span class="font-mono font-bold text-slate-800">CERT-2026-089</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 text-xs mb-6 bg-slate-50 p-4 rounded-lg border border-slate-100">
+                        <div>
+                            <p class="text-slate-500">Cliente / Solicitante:</p>
+                            <p class="font-bold text-slate-800">Compañía Minera Ejemplo S.A.</p>
+                        </div>
+                        <div>
+                            <p class="text-slate-500">Fecha de Emisión:</p>
+                            <p class="font-bold text-slate-800" id="report-date">04 de Agosto, 2026</p>
+                        </div>
+                    </div>
+
+                    <table class="w-full text-left text-xs text-slate-600 mb-6">
+                        <thead class="bg-slate-100 text-slate-700 uppercase font-bold border-b border-slate-200">
+                            <tr>
+                                <th class="p-2">Código LIMS</th>
+                                <th class="p-2">Muestra</th>
+                                <th class="p-2">CuT (%)</th>
+                                <th class="p-2">CuS (%)</th>
+                                <th class="p-2">Au (g/t)</th>
+                                <th class="p-2">Ag (g/t)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report-table-body" class="divide-y divide-slate-100">
+                            <!-- Dynamic Content -->
+                        </tbody>
+                    </table>
+
+                    <div class="border-t pt-4 flex justify-between items-end text-xs text-slate-500">
+                        <div>
+                            <p class="font-bold text-slate-700">Aprobado por:</p>
+                            <p>Jefe de Laboratorio Metalúrgico</p>
+                        </div>
+                        <button onclick="window.print()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold py-1.5 px-4 rounded text-xs transition no-print">
+                            <i class="fa-solid fa-print mr-1"></i> Imprimir / Exportar PDF
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Application Script -->
+    <script>
+        // Sample Data & State Management
+        function loadDefaultSamples() {
+            const defaultSamples = [
+                { limsId: 'MET-2026-001', clientId: 'DDH-101-05M', project: 'Proyecto Manto Verde', type: 'Testigo (DDH)', weight: 3.40, assayType: 'Ley Cabeza', status: 'Completado', cuT: 1.45, cuS: 0.32, au: 0.25, ag: 4.10, date: '2026-08-01' },
+                { limsId: 'MET-2026-002', clientId: 'DDH-101-10M', project: 'Proyecto Manto Verde', type: 'Testigo (DDH)', weight: 3.10, assayType: 'Ley Cabeza', status: 'Completado', cuT: 0.88, cuS: 0.15, au: 0.12, ag: 2.30, date: '2026-08-01' },
+                { limsId: 'MET-2026-003', clientId: 'FLOT-CONC-01', project: 'Planta Concentradora', type: 'Concentrado Flotación', weight: 1.50, assayType: 'Prueba Flotación Standard', status: 'En Preparación', cuT: 28.50, cuS: 1.20, au: 4.50, ag: 85.00, date: '2026-08-02' },
+                { limsId: 'MET-2026-004', clientId: 'TAIL-FLOT-01', project: 'Planta Concentradora', type: 'Cola / Relave', weight: 2.00, assayType: 'Ley Cabeza', status: 'En Preparación', cuT: 0.12, cuS: 0.04, au: 0.02, ag: 0.80, date: '2026-08-02' }
+            ];
+            localStorage.setItem('metlims_samples', JSON.stringify(defaultSamples));
+        }
+
+        function resetDemoData() {
+            loadDefaultSamples();
+            initApp();
+            alert('Datos de prueba cargados correctamente.');
+        }
+
+        function initApp() {
+            if (!localStorage.getItem('metlims_samples')) {
+                loadDefaultSamples();
+            }
+            renderDashboard();
+            renderAssaysTable();
+            renderReportTable();
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.add('hidden'));
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-slate-800', 'text-amber-400', 'font-medium');
+                btn.classList.add('text-slate-300');
+            });
+
+            const targetTab = document.getElementById(`tab-${tabId}`);
+            if (targetTab) targetTab.classList.remove('hidden');
+
+            const activeBtn = document.getElementById(`btn-${tabId}`);
+            if (activeBtn) {
+                activeBtn.classList.add('bg-slate-800', 'text-amber-400', 'font-medium');
+                activeBtn.classList.remove('text-slate-300');
+            }
+
+            const titles = {
+                'dashboard': ['Dashboard General', 'Resumen operativo y estado de muestras en tiempo real.'],
+                'reception': ['Recepción de Muestras', 'Registro de muestras geológicas y metalúrgicas en sistema.'],
+                'assays': ['Ensayos Químicos y Metalúrgicos', 'Ingreso de resultados analíticos de laboratorio.'],
+                'qaqc': ['Control de Calidad (QA/QC)', 'Monitoreo de precisión y exactitud analítica.'],
+                'reports': ['Certificados de Análisis', 'Generación de informes finales para clientes.']
+            };
+
+            if (titles[tabId]) {
+                document.getElementById('page-title').textContent = titles[tabId][0];
+                document.getElementById('page-subtitle').textContent = titles[tabId][1];
+            }
+        }
+
+        function renderDashboard() {
+            const samples = JSON.parse(localStorage.getItem('metlims_samples') || '[]');
+            const tableBody = document.getElementById('dashboard-table-body');
+            
+            document.getElementById('metric-total').textContent = samples.length;
+            document.getElementById('metric-pending').textContent = samples.filter(s => s.status !== 'Completado').length;
+            document.getElementById('metric-completed').textContent = samples.filter(s => s.status === 'Completado').length;
+
+            tableBody.innerHTML = samples.map(s => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="px-6 py-3 font-mono font-bold text-slate-800">${s.limsId}</td>
+                    <td class="px-6 py-3">${s.clientId} <span class="text-xs text-slate-400">(${s.project})</span></td>
+                    <td class="px-6 py-3">${s.type}</td>
+                    <td class="px-6 py-3">${s.assayType}</td>
+                    <td class="px-6 py-3">
+                        <span class="inline-block px-2 py-1 text-xs font-semibold rounded-full ${s.status === 'Completado' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                            ${s.status}
+                        </span>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderAssaysTable() {
+            const samples = JSON.parse(localStorage.getItem('metlims_samples') || '[]');
+            const tableBody = document.getElementById('assays-table-body');
+
+            tableBody.innerHTML = samples.map(s => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 font-mono font-bold text-slate-800">${s.limsId}</td>
+                    <td class="px-4 py-3 text-xs">${s.clientId}</td>
+                    <td class="px-4 py-3"><input type="number" step="0.01" id="cut-${s.limsId}" value="${s.cuT !== null ? s.cuT : ''}" placeholder="0.00" class="w-20 border rounded px-2 py-1 text-xs"></td>
+                    <td class="px-4 py-3"><input type="number" step="0.01" id="cus-${s.limsId}" value="${s.cuS !== null ? s.cuS : ''}" placeholder="0.00" class="w-20 border rounded px-2 py-1 text-xs"></td>
+                    <td class="px-4 py-3"><input type="number" step="0.01" id="au-${s.limsId}" value="${s.au !== null ? s.au : ''}" placeholder="0.00" class="w-20 border rounded px-2 py-1 text-xs"></td>
+                    <td class="px-4 py-3"><input type="number" step="0.01" id="ag-${s.limsId}" value="${s.ag !== null ? s.ag : ''}" placeholder="0.00" class="w-20 border rounded px-2 py-1 text-xs"></td>
+                    <td class="px-4 py-3">
+                        <button onclick="saveAssayResult('${s.limsId}')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-1 rounded">
+                            Guardar
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderReportTable() {
+            const samples = JSON.parse(localStorage.getItem('metlims_samples') || '[]').filter(s => s.status === 'Completado');
+            const tableBody = document.getElementById('report-table-body');
+
+            if (samples.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">No hay muestras completadas con ensayos listos.</td></tr>`;
+                return;
+            }
+
+            tableBody.innerHTML = samples.map(s => `
+                <tr>
+                    <td class="p-2 font-mono font-bold">${s.limsId}</td>
+                    <td class="p-2">${s.clientId}</td>
+                    <td class="p-2 font-mono">${s.cuT !== null ? s.cuT.toFixed(2) : '-'}</td>
+                    <td class="p-2 font-mono">${s.cuS !== null ? s.cuS.toFixed(2) : '-'}</td>
+                    <td class="p-2 font-mono">${s.au !== null ? s.au.toFixed(2) : '-'}</td>
+                    <td class="p-2 font-mono">${s.ag !== null ? s.ag.toFixed(2) : '-'}</td>
+                </tr>
+            `).join('');
+        }
+
+        function handleSampleSubmit(e) {
+            e.preventDefault();
+            const samples = JSON.parse(localStorage.getItem('metlims_samples') || '[]');
+
+            const newSample = {
+                limsId: `MET-2026-${String(samples.length + 1).padStart(3, '0')}`,
+                clientId: document.getElementById('sample-client-id').value,
+                project: document.getElementById('sample-project').value,
+                type: document.getElementById('sample-type').value,
+                weight: parseFloat(document.getElementById('sample-weight').value),
+                assayType: document.getElementById('sample-assay-type').value,
+                status: 'En Preparación',
+                cuT: null,
+                cuS: null,
+                au: null,
+                ag: null,
+                date: new Date().toISOString().split('T')[0]
+            };
+
+            samples.unshift(newSample);
+            localStorage.setItem('metlims_samples', JSON.stringify(samples));
+
+            document.getElementById('form-sample-registration').reset();
+            alert(`Muestra registrada exitosamente con el ID: ${newSample.limsId}`);
+            initApp();
+            switchTab('dashboard');
+        }
+
+        function saveAssayResult(limsId) {
+            const samples = JSON.parse(localStorage.getItem('metlims_samples') || '[]');
+            const index = samples.findIndex(s => s.limsId === limsId);
+
+            if (index !== -1) {
+                const cutVal = document.getElementById(`cut-${limsId}`).value;
+                const cusVal = document.getElementById(`cus-${limsId}`).value;
+                const auVal = document.getElementById(`au-${limsId}`).value;
+                const agVal = document.getElementById(`ag-${limsId}`).value;
+
+                samples[index].cuT = cutVal !== '' ? parseFloat(cutVal) : null;
+                samples[index].cuS = cusVal !== '' ? parseFloat(cusVal) : null;
+                samples[index].au = auVal !== '' ? parseFloat(auVal) : null;
+                samples[index].ag = agVal !== '' ? parseFloat(agVal) : null;
+                samples[index].status = 'Completado';
+
+                localStorage.setItem('metlims_samples', JSON.stringify(samples));
+                alert(`Resultados guardados para la muestra ${limsId}`);
+                initApp();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initApp();
+        });
+    </script>
+</body>
+</html>
